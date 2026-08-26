@@ -85,11 +85,11 @@ function HeroFooter({ tagline, desktop = false }) {
   );
 }
 
-export function HeroContent({ className = "", hero = {} }) {
+export function HeroContent({ className = "", hero = {}, logo = "" }) {
   const firstName = hero.firstName || "Yazan";
   const lastName = hero.lastName || "Hamarneh";
   const tagline = hero.tagline || "Discover the Untouched";
-  const logo = typeof hero.logo === "string" ? hero.logo.trim() : "";
+  const logoSource = typeof logo === "string" ? logo.trim() : "";
   const navigationSettings = hero.navigation || {};
   const navigation = [
     { label: navigationSettings.homeLabel || "Home", href: "/" },
@@ -127,10 +127,10 @@ export function HeroContent({ className = "", hero = {} }) {
   return (
     <div className={`h-full px-4 pt-4 sm:px-8 sm:pt-6 lg:px-10 xl:px-14 xl:pt-8 ${className}`}>
       <div className="page-shell flex min-h-[calc(100vh-1rem)] flex-col">
-        <MobileHeroHeader logo={logo} navigation={navigation} />
-        <DesktopHeroHeader logo={logo} navigation={navigation} />
-        <MobileHeroBody firstName={firstName} lastName={lastName} logo={logo} />
-        <DesktopHeroBody viewportRef={viewportRef} trackRef={trackRef} springX={springX} handleMove={handleMove} firstName={firstName} lastName={lastName} logo={logo} />
+        <MobileHeroHeader logo={logoSource} navigation={navigation} />
+        <DesktopHeroHeader logo={logoSource} navigation={navigation} />
+        <MobileHeroBody firstName={firstName} lastName={lastName} logo={logoSource} />
+        <DesktopHeroBody viewportRef={viewportRef} trackRef={trackRef} springX={springX} handleMove={handleMove} firstName={firstName} lastName={lastName} logo={logoSource} />
         <HeroFooter tagline={tagline} />
         <HeroFooter tagline={tagline} desktop />
       </div>
@@ -138,6 +138,6 @@ export function HeroContent({ className = "", hero = {} }) {
   );
 }
 
-export default function Hero({ hero }) {
-  return <section id="home" className="relative min-h-screen overflow-hidden border-b border-[color:var(--divider)]"><HeroContent hero={hero} /></section>;
+export default function Hero({ hero, logo = "" }) {
+  return <section id="home" className="relative min-h-screen overflow-hidden border-b border-[color:var(--divider)]"><HeroContent hero={hero} logo={logo} /></section>;
 }

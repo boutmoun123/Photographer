@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import BrandMark from "@/components/BrandMark";
 import {
   CATEGORY_TEXT_SIZE_DEFAULT,
   CATEGORY_TEXT_SIZE_MAX,
@@ -114,6 +115,36 @@ function ListEditor({ title, items, onChange }) {
   );
 }
 
+function SiteIdentityEditor({ content, setContent }) {
+  const logo = typeof content.site?.logo === "string" ? content.site.logo : "";
+  const setLogo = (value) => setContent((current) => ({
+    ...current,
+    site: { ...current.site, logo: value }
+  }));
+
+  return (
+    <Panel title="SITE IDENTITY" description="This one logo is shared by the website, navigation, footer and browser icons.">
+      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-center">
+        <div>
+          <p className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.17em] text-white/42">Logo</p>
+          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/20 p-8">
+            <BrandMark src={logo} className="h-full w-full text-white/70" alt="Current site logo" />
+          </div>
+        </div>
+        <div>
+          <h3 className="text-xl font-semibold tracking-[-0.03em] text-white">Site Logo</h3>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-white/42">Upload PNG, JPG, JPEG, WebP or AVIF. The preview changes immediately; use Save changes to publish it everywhere.</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <UploadButton label={logo ? "Replace logo" : "Upload new logo"} onUploaded={(files) => files[0] && setLogo(files[0].src)} />
+            {logo ? <SmallButton danger onClick={() => setLogo("")}>Remove logo</SmallButton> : null}
+          </div>
+          <p className="mt-4 break-all text-xs leading-5 text-white/30">{logo || "No logo uploaded. The YH fallback remains visible until you publish one."}</p>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 function HomeEditor({ content, setContent }) {
   const site = content.site;
   const book = site.book || { title: "BOOK", items: [] };
@@ -121,17 +152,13 @@ function HomeEditor({ content, setContent }) {
 
   return (
     <div className="space-y-5">
-      <Panel title="Hero" description="Main name, tagline and the animated logo shown on the landing page.">
+      <Panel title="Hero" description="Main name, tagline and work labels shown on the landing page.">
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="First name" value={site.hero.firstName} onChange={(v) => patchSite("hero", "firstName", v)} />
           <Field label="Last name" value={site.hero.lastName} onChange={(v) => patchSite("hero", "lastName", v)} />
           <Field label="Tagline" value={site.hero.tagline} onChange={(v) => patchSite("hero", "tagline", v)} />
           <Field label="Work label" value={site.hero.workLabel} onChange={(v) => patchSite("hero", "workLabel", v)} />
           <Field label="Work year" value={site.hero.workYear} onChange={(v) => patchSite("hero", "workYear", v)} />
-          <div>
-            <Field label="Logo path" value={site.hero.logo} onChange={(v) => patchSite("hero", "logo", v)} />
-            <div className="mt-2"><UploadButton label="Replace logo" onUploaded={(files) => files[0] && patchSite("hero", "logo", files[0].src)} /></div>
-          </div>
         </div>
       </Panel>
 
@@ -392,6 +419,7 @@ export default function AdminDashboard({ initialContent }) {
     const result = await response.json().catch(() => ({}));
     setSaving(false);
     if (!response.ok) { setMessage(result.error || "Save failed."); return; }
+    setContent((current) => ({ ...current, updatedAt: result.updatedAt }));
     setMessage("Saved successfully.");
     router.refresh();
     setTimeout(() => setMessage(""), 2500);
@@ -399,7 +427,7 @@ export default function AdminDashboard({ initialContent }) {
 
   async function logout() { await fetch("/api/auth/logout", { method: "POST" }); router.replace("/admin/login"); router.refresh(); }
 
-  const tabs = [{ id: "overview", label: "Overview" }, { id: "home", label: "Home" }, { id: "work", label: "Work" }, { id: "footer", label: "Footer" }, { id: "media", label: "Media" }];
+  const tabs = [{ id: "overview", label: "Overview" }, { id: "identity", label: "Site identity" }, { id: "home", label: "Home" }, { id: "work", label: "Work" }, { id: "footer", label: "Footer" }, { id: "media", label: "Media" }];
 
   return (
     <div className="min-h-screen bg-[#0b0b0b] text-white">
@@ -421,9 +449,10 @@ export default function AdminDashboard({ initialContent }) {
               <div className="space-y-5">
                 <div className="mb-8"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/30">Dashboard</p><h1 className="mt-2 text-4xl font-semibold tracking-[-0.055em] sm:text-5xl">Manage the whole portfolio.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-white/42">Everything important is editable here: home text, category cards, cover images and unlimited 1/2/3-image gallery sections.</p></div>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[["Categories", stats.categories],["Published", stats.published],["Gallery sections", stats.sections],["Gallery images", stats.images]].map(([label, value]) => <div key={label} className="rounded-2xl border border-white/[0.08] bg-white/[0.035] p-5"><p className="text-xs uppercase tracking-[0.14em] text-white/35">{label}</p><p className="mt-5 text-4xl font-semibold tracking-[-0.05em]">{value}</p></div>)}</div>
-                <Panel title="Quick start"><div className="grid gap-3 md:grid-cols-3"><button onClick={() => setTab("work")} className="rounded-xl border border-white/[0.08] bg-black/15 p-5 text-left transition hover:bg-white/[0.05]"><p className="font-semibold">Edit Work categories</p><p className="mt-2 text-sm leading-6 text-white/38">Cars, Editorial, Documentary, Film and People.</p></button><button onClick={() => setTab("home")} className="rounded-xl border border-white/[0.08] bg-black/15 p-5 text-left transition hover:bg-white/[0.05]"><p className="font-semibold">Edit homepage</p><p className="mt-2 text-sm leading-6 text-white/38">Hero, About, exhibitions, studies, book and contact.</p></button><button onClick={() => setTab("media")} className="rounded-xl border border-white/[0.08] bg-black/15 p-5 text-left transition hover:bg-white/[0.05]"><p className="font-semibold">Upload images</p><p className="mt-2 text-sm leading-6 text-white/38">Keep reusable photography files in the media library.</p></button></div></Panel>
+                <Panel title="Quick start"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4"><button onClick={() => setTab("identity")} className="rounded-xl border border-white/[0.08] bg-black/15 p-5 text-left transition hover:bg-white/[0.05]"><p className="font-semibold">Change site logo</p><p className="mt-2 text-sm leading-6 text-white/38">Update the website and browser identity from one upload.</p></button><button onClick={() => setTab("work")} className="rounded-xl border border-white/[0.08] bg-black/15 p-5 text-left transition hover:bg-white/[0.05]"><p className="font-semibold">Edit Work categories</p><p className="mt-2 text-sm leading-6 text-white/38">Cars, Editorial, Documentary, Film and People.</p></button><button onClick={() => setTab("home")} className="rounded-xl border border-white/[0.08] bg-black/15 p-5 text-left transition hover:bg-white/[0.05]"><p className="font-semibold">Edit homepage</p><p className="mt-2 text-sm leading-6 text-white/38">Hero, About, exhibitions, studies, book and contact.</p></button><button onClick={() => setTab("media")} className="rounded-xl border border-white/[0.08] bg-black/15 p-5 text-left transition hover:bg-white/[0.05]"><p className="font-semibold">Upload images</p><p className="mt-2 text-sm leading-6 text-white/38">Keep reusable photography files in the media library.</p></button></div></Panel>
               </div>
             ) : null}
+            {tab === "identity" ? <SiteIdentityEditor content={content} setContent={setContent} /> : null}
             {tab === "home" ? <HomeEditor content={content} setContent={setContent} /> : null}
             {tab === "work" ? <WorkEditor content={content} setContent={setContent} /> : null}
             {tab === "footer" ? <FooterEditor content={content} setContent={setContent} /> : null}

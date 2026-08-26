@@ -10,10 +10,12 @@ export default function BrandMark({ src, className = "", priority = false, alt =
 
   return (
     <span role="img" aria-label={alt} className={`relative block overflow-hidden rounded-full ${className}`}>
-      <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
-        <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="2" />
-        <text x="50" y="57" textAnchor="middle" fill="currentColor" fontFamily="Arial, sans-serif" fontSize="23" fontWeight="600" letterSpacing="-1">YH</text>
-      </svg>
+      {!showImage ? (
+        <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="2" />
+          <text x="50" y="57" textAnchor="middle" fill="currentColor" fontFamily="Arial, sans-serif" fontSize="23" fontWeight="600" letterSpacing="-1">YH</text>
+        </svg>
+      ) : null}
       {showImage ? (
         <Image
           src={source}

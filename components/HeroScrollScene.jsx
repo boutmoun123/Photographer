@@ -5,7 +5,7 @@ import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { HeroContent } from "@/components/Hero";
 import { WorkIntroContent } from "@/components/WorkIntro";
 
-export default function HeroScrollScene({ hero = {} }) {
+export default function HeroScrollScene({ hero = {}, logo = "" }) {
   const sceneRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: sceneRef, offset: ["start start", "end end"] });
   const heroOpacity = useSpring(useTransform(scrollYProgress, [0, 0.34, 0.54], [1, 0.34, 0]), { stiffness: 120, damping: 26, mass: 0.45 });
@@ -20,7 +20,7 @@ export default function HeroScrollScene({ hero = {} }) {
       <div id="work" className="absolute top-[100vh]" aria-hidden="true" />
       <div className="sticky top-0 h-screen overflow-hidden">
         <motion.div style={{ opacity: heroOpacity, y: heroY, pointerEvents: heroPointerEvents }} className="absolute inset-0 z-20 border-b border-[color:var(--divider)] bg-[var(--background)]">
-          <HeroContent hero={hero} />
+          <HeroContent hero={hero} logo={logo} />
         </motion.div>
         <motion.div style={{ opacity: nextOpacity, y: nextY, pointerEvents: nextPointerEvents }} className="absolute inset-0 z-10 border-b border-[color:var(--divider)] bg-[var(--background)]">
           <WorkIntroContent useReveal={false} label={hero.workLabel || "Work"} year={hero.workYear || "©2026"} />

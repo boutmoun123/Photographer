@@ -3,7 +3,6 @@ import BrandMark from "@/components/BrandMark";
 import NavHoverLink from "@/components/NavHoverLink";
 
 export default function WorkHeader({ settings = {} }) {
-  const hero = settings.hero || {};
   const nav = settings.navigation || {};
   const navigation = [
     { href: "/", label: nav.homeLabel || "Home" },
@@ -17,7 +16,7 @@ export default function WorkHeader({ settings = {} }) {
     <header className="mx-auto flex max-w-[1080px] items-start justify-between gap-4 lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-8">
       <div className="flex items-start gap-6 lg:block">
         <Link href="/" className="block">
-          <BrandMark src={hero.logo} className="theme-logo h-10 w-10 animate-[spin_18s_linear_infinite] sm:h-11 sm:w-11" priority />
+          <BrandMark src={settings.logo} className="theme-logo h-10 w-10 animate-[spin_18s_linear_infinite] sm:h-11 sm:w-11" priority />
         </Link>
         <nav aria-label="Work navigation" className="pt-3 text-[0.76rem] font-semibold uppercase tracking-[-0.03em] text-[var(--foreground)] sm:text-[0.84rem] lg:hidden">
           <ul className="flex flex-wrap items-center gap-x-7 gap-y-2 sm:gap-x-10">{navigation.map((item) => <li key={item.href}><NavHoverLink href={item.href} label={item.label} /></li>)}</ul>

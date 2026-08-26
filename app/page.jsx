@@ -20,7 +20,7 @@ export default async function HomePage() {
 
   return (
     <main className="bg-[var(--background)] text-[var(--foreground)]">
-      <HeroScrollScene hero={{ ...hero, navigation: site.navigation }} />
+      <HeroScrollScene hero={{ ...hero, navigation: site.navigation }} logo={site.logo} />
       <About text={about.text || ""} imageSrc={about.image || ""} kicker={about.kicker} />
       <InfoRows id="exhibitions" title={exhibitions.title} items={exhibitions.items || []} />
       <InfoRows title={studies.title} items={studies.items || []} />
