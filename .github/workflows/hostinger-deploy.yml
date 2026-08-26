@@ -1,0 +1,48 @@
+name: Deploy to Hostinger VPS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yazan-portfolio-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://www.yazanhamarneh.com
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Validate deployment settings
+        shell: bash
+        env:
+          HOSTINGER_API_KEY: ${{ secrets.HOSTINGER_API_KEY }}
+          HOSTINGER_VM_ID: ${{ vars.HOSTINGER_VM_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          CMS_SECRET: ${{ secrets.CMS_SECRET }}
+        run: |
+          test -n "$HOSTINGER_API_KEY" || { echo "Missing HOSTINGER_API_KEY secret"; exit 1; }
+          test -n "$HOSTINGER_VM_ID" || { echo "Missing HOSTINGER_VM_ID variable"; exit 1; }
+          test -n "$ADMIN_PASSWORD" || { echo "Missing ADMIN_PASSWORD secret"; exit 1; }
+          test -n "$CMS_SECRET" || { echo "Missing CMS_SECRET secret"; exit 1; }
+
+      - name: Deploy with Hostinger Docker Manager
+        uses: hostinger/deploy-action@v1
+        with:
+          api-key: ${{ secrets.HOSTINGER_API_KEY }}
+          virtual-machine: ${{ vars.HOSTINGER_VM_ID }}
+          project-name: yazan-portfolio
+          docker-compose-path: docker-compose.yml
+          environment-variables: |
+            ADMIN_PASSWORD=${{ secrets.ADMIN_PASSWORD }}
+            CMS_SECRET=${{ secrets.CMS_SECRET }}
+            APP_ORIGIN=https://www.yazanhamarneh.com

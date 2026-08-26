@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js
+        run: npm run build
+
+      - name: Validate Docker Compose
+        env:
+          ADMIN_PASSWORD: ci-only-password-not-for-production
+          CMS_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: docker compose config --quiet
+
+      - name: Validate Caddy configuration
+        run: >-
+          docker run --rm
+          --volume "${PWD}/caddy:/etc/caddy:ro"
+          caddy:2.11.4-alpine
+          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Build production image
+        run: docker build --tag yazan-portfolio:ci .

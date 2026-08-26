@@ -1,0 +1,69 @@
+name: yazan-portfolio
+
+services:
+  app:
+    build: .
+    container_name: yazan-portfolio-app
+    restart: unless-stopped
+    init: true
+    environment:
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set}"
+      CMS_SECRET: "${CMS_SECRET:?CMS_SECRET must be set}"
+      APP_ORIGIN: "${APP_ORIGIN:-https://www.yazanhamarneh.com}"
+      CMS_DATA_DIR: /app/data
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=1024
+    volumes:
+      - yazan_cms_data:/app/data
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2.11.4-alpine
+    container_name: yazan-portfolio-caddy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - yazan_cms_data:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  yazan_cms_data:
+    name: yazan_cms_data
+  caddy_data:
+    name: yazan_caddy_data
+  caddy_config:
+    name: yazan_caddy_config

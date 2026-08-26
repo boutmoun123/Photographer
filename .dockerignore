@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+.git
+.gitignore
+README.md
+Dockerfile
+docker-compose.yml
+caddy
+npm-debug.log
+.env
+.env.local
+.codex-temp
+data

@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #d7d6d2;
+  --footer-background: #c9c7c2;
+  --foreground: #20201f;
+  --foreground-soft: rgba(32, 32, 31, 0.72);
+  --foreground-muted: rgba(32, 32, 31, 0.74);
+  --reveal-base: rgba(32, 32, 31, 0.3);
+  --divider: rgba(32, 32, 31, 0.16);
+  --soft-surface: rgba(32, 32, 31, 0.05);
+  --panel: #cec9bf;
+  --selection: rgba(17, 16, 13, 0.14);
+  color-scheme: light;
+}
+
+html {
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+
+a {
+  transition: opacity 220ms ease, color 220ms ease;
+}
+
+a:hover {
+  opacity: 0.62;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+@layer base {
+  * {
+    @apply box-border;
+  }
+
+  img {
+    @apply max-w-full;
+  }
+}
+
+@layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-[1600px];
+  }
+
+  .section-kicker {
+    @apply font-sans text-[0.68rem] font-medium uppercase tracking-[0.34em] sm:text-[0.76rem];
+    color: var(--foreground-soft);
+  }
+
+  .display-link {
+    @apply font-display text-[2.2rem] leading-[0.92] tracking-[-0.04em] sm:text-[3rem];
+  }
+
+  .theme-logo {
+    transition: filter 240ms ease;
+  }
+}

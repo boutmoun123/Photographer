@@ -1,0 +1,38 @@
+yazanhamarneh.com {
+  redir https://www.yazanhamarneh.com{uri} permanent
+}
+
+www.yazanhamarneh.com {
+  encode zstd gzip
+
+  request_body {
+    max_size 50MB
+  }
+
+  header {
+    -Server
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+  }
+
+  handle_path /media/* {
+    root * /srv/uploads
+    header Cache-Control "public, max-age=31536000, immutable"
+    header Content-Security-Policy "default-src 'none'; sandbox"
+    header Cross-Origin-Resource-Policy "same-origin"
+    file_server
+  }
+
+  handle {
+    reverse_proxy app:3000 {
+      health_uri /api/health
+      health_interval 30s
+      health_timeout 5s
+      health_fails 3
+    }
+  }
+}
