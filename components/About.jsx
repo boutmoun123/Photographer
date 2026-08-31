@@ -15,7 +15,14 @@ export default function About({ text, imageSrc, kicker = "— ABOUT YAZAN" }) {
         <Reveal className="w-full max-w-[32rem] justify-self-center lg:max-w-[460px] lg:justify-self-end xl:max-w-[560px]" amount={0.08}>
           <div className="relative aspect-[0.96] w-full overflow-hidden rounded-[14px] bg-[var(--panel)]">
             <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(145deg,rgba(32,32,31,0.03),rgba(32,32,31,0.12))]" />
-            <SafeImage src={imageSrc} alt="Portrait of Yazan Hamarneh." fill className="object-cover object-center" sizes="(min-width: 1280px) 36vw, (min-width: 1024px) 70vw, 100vw" unoptimized />
+            <SafeImage
+              src={imageSrc}
+              variant="grid"
+              alt="Portrait of Yazan Hamarneh."
+              fill
+              sizes="(min-width: 1280px) 560px, (min-width: 1024px) 460px, (min-width: 640px) 512px, calc(100vw - 2.5rem)"
+              className="object-cover object-center"
+            />
           </div>
         </Reveal>
       </div>

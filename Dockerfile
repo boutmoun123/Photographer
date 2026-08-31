@@ -13,11 +13,15 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN mkdir -p /app/data/uploads && chown -R node:node /app
+RUN mkdir -p /app/data/uploads /app/data/originals /app/.next/cache && chown -R node:node /app
 
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/package.json ./package.json
+COPY --from=builder --chown=node:node /app/scripts/optimize-media.mjs ./scripts/optimize-media.mjs
+COPY --from=builder --chown=node:node /app/lib/mediaVariants.mjs ./lib/mediaVariants.mjs
+COPY --from=builder --chown=node:node /app/lib/mediaOptimization.mjs ./lib/mediaOptimization.mjs
 
 USER node
 EXPOSE 3000

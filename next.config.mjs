@@ -3,9 +3,6 @@ const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
-  images: {
-    unoptimized: true
-  },
   async headers() {
     return [
       {

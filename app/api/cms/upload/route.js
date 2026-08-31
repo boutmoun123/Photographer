@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import path from "node:path";
-import { unlink, writeFile } from "node:fs/promises";
+import { unlink } from "node:fs/promises";
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated, isTrustedMutationOrigin } from "@/lib/cmsAuth";
 import { getDataPaths } from "@/lib/cmsData";
@@ -9,14 +9,25 @@ import {
   MAX_UPLOAD_FILES,
   MAX_UPLOAD_FILE_SIZE,
   MAX_UPLOAD_TOTAL_SIZE,
-  MEDIA_MIME_TYPES,
-  resolveMediaFile
+  MEDIA_MIME_TYPES
 } from "@/lib/mediaFiles";
+import { inspectMediaInput, storeMediaUpload } from "@/lib/mediaOptimization.mjs";
+import {
+  getMediaFamilyFilenames,
+  getMediaSrcFromFilename
+} from "@/lib/mediaVariants.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_REQUEST_SIZE = 50 * 1024 * 1024;
+
+class UploadRequestError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
 
 function json(body, init = {}) {
   const response = NextResponse.json(body, init);
@@ -31,6 +42,37 @@ function safeStem(filename) {
     .replace(/[^a-z0-9_-]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 70) || "image";
+}
+
+function uploadedFileResponse(file, stored) {
+  const variants = Object.fromEntries(
+    Object.entries(stored.variants).map(([variant, value]) => [variant, {
+      ...value,
+      src: getMediaSrcFromFilename(value.name)
+    }])
+  );
+
+  return {
+    name: stored.sourceFilename,
+    originalName: file.name,
+    src: getMediaSrcFromFilename(stored.sourceFilename),
+    size: stored.optimized ? stored.variants.grid.size : stored.originalSize,
+    originalSize: stored.originalSize,
+    width: stored.width,
+    height: stored.height,
+    animated: stored.animated,
+    optimized: stored.optimized,
+    variants
+  };
+}
+
+async function rollbackStoredUploads(storedUploads, paths) {
+  const filenames = [];
+  for (const stored of storedUploads) {
+    filenames.push(path.join(paths.originalsDir, stored.originalFilename));
+    filenames.push(...getMediaFamilyFilenames(stored.originalFilename).map((name) => path.join(paths.uploadsDir, name)));
+  }
+  await Promise.all(filenames.map((filename) => unlink(filename).catch(() => {})));
 }
 
 export async function POST(request) {
@@ -62,49 +104,53 @@ export async function POST(request) {
     return json({ error: "The combined upload exceeds 45MB." }, { status: 413 });
   }
 
-  const { uploadsDir } = getDataPaths();
-  const prepared = [];
+  const paths = getDataPaths();
+  const storedUploads = [];
+  const uploaded = [];
 
-  for (const file of files) {
-    if (!file.size || file.size > MAX_UPLOAD_FILE_SIZE) {
-      return json({ error: `${file.name || "Image"} must be between 1 byte and 40MB.` }, { status: 413 });
-    }
-
-    const extension = path.extname(file.name).toLowerCase();
-    const expectedMime = MEDIA_MIME_TYPES[extension];
-    if (!expectedMime || file.type !== expectedMime) {
-      return json({ error: `${file.name} has an unsupported image type.` }, { status: 415 });
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    if (buffer.length !== file.size || !hasValidImageSignature(buffer, expectedMime)) {
-      return json({ error: `${file.name} is not a valid ${expectedMime} image.` }, { status: 415 });
-    }
-
-    const filename = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}-${safeStem(file.name)}${extension}`;
-    const destination = resolveMediaFile(uploadsDir, filename);
-    if (!destination) return json({ error: "Could not create a safe media filename." }, { status: 500 });
-    prepared.push({ file, filename, destination, buffer });
-  }
-
-  const written = [];
   try {
-    for (const item of prepared) {
-      await writeFile(item.destination, item.buffer, { flag: "wx" });
-      written.push(item.destination);
+    for (const file of files) {
+      if (!file.size || file.size > MAX_UPLOAD_FILE_SIZE) {
+        throw new UploadRequestError(`${file.name || "Image"} must be between 1 byte and 40MB.`, 413);
+      }
+
+      const extension = path.extname(file.name).toLowerCase();
+      const expectedMime = MEDIA_MIME_TYPES[extension];
+      if (!expectedMime || file.type !== expectedMime) {
+        throw new UploadRequestError(`${file.name} has an unsupported image type.`, 415);
+      }
+
+      const buffer = Buffer.from(await file.arrayBuffer());
+      if (buffer.length !== file.size || !hasValidImageSignature(buffer, expectedMime)) {
+        throw new UploadRequestError(`${file.name} is not a valid ${expectedMime} image.`, 415);
+      }
+
+      let inspection;
+      try {
+        inspection = await inspectMediaInput(buffer);
+      } catch {
+        throw new UploadRequestError(`${file.name} could not be decoded as a safe image.`, 415);
+      }
+
+      const originalFilename = `${Date.now()}-${crypto.randomUUID()}-${safeStem(file.name)}${extension}`;
+      const stored = await storeMediaUpload({
+        buffer,
+        originalFilename,
+        originalsDir: paths.originalsDir,
+        uploadsDir: paths.uploadsDir,
+        inspection
+      });
+      storedUploads.push(stored);
+      uploaded.push(uploadedFileResponse(file, stored));
     }
   } catch (error) {
-    await Promise.all(written.map((filename) => unlink(filename).catch(() => {})));
-    console.error("Could not store CMS upload:", error);
-    return json({ error: "Could not store the uploaded images." }, { status: 500 });
+    await rollbackStoredUploads(storedUploads, paths);
+    if (error instanceof UploadRequestError) {
+      return json({ error: error.message }, { status: error.status });
+    }
+    console.error("Could not optimize and store CMS upload:", error);
+    return json({ error: "Could not process and store the uploaded images." }, { status: 500 });
   }
-
-  const uploaded = prepared.map(({ file, filename }) => ({
-      name: filename,
-      originalName: file.name,
-      src: `/media/${encodeURIComponent(filename)}`,
-      size: file.size
-  }));
 
   return json({ files: uploaded });
 }

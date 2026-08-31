@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandMark from "@/components/BrandMark";
+import SafeImage from "@/components/SafeImage";
 import {
   CATEGORY_TEXT_SIZE_DEFAULT,
   CATEGORY_TEXT_SIZE_MAX,
@@ -81,7 +82,7 @@ function ImagePreview({ src, alt = "" }) {
   const normalizedSrc = typeof src === "string" ? src.trim() : "";
   const [failedSrc, setFailedSrc] = useState("");
   return normalizedSrc && failedSrc !== normalizedSrc
-    ? <img src={normalizedSrc} alt={alt} onError={() => setFailedSrc(normalizedSrc)} className="h-full w-full object-cover" />
+    ? <span className="relative block h-full w-full"><SafeImage src={normalizedSrc} variant="thumbnail" alt={alt} fill sizes="(min-width: 1536px) 280px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" onLoadError={() => setFailedSrc(normalizedSrc)} /></span>
     : <div className="flex h-full w-full items-center justify-center text-xs uppercase tracking-[0.12em] text-white/20">No image</div>;
 }
 

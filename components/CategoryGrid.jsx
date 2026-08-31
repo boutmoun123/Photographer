@@ -59,6 +59,19 @@ function categoryTextSize(value) {
   return `clamp(${(1.1 * scale).toFixed(3)}rem, ${(2.4 * scale).toFixed(3)}vw, ${(1.85 * scale).toFixed(3)}rem)`;
 }
 
+function categoryCoverSizes(index, total) {
+  const isWideDesktopCard = total > 1 && total % 3 === 2 && index >= total - 2;
+  const isSingleDesktopCard = total === 1;
+
+  if (isSingleDesktopCard) {
+    return "(min-width: 1160px) 713px, (min-width: 1024px) calc(66.667vw - 60px), (min-width: 640px) calc((100vw - 4rem) / 2), calc(100vw - 2rem)";
+  }
+  if (isWideDesktopCard) {
+    return "(min-width: 1160px) 530px, (min-width: 1024px) calc(50vw - 50px), (min-width: 640px) calc((100vw - 4rem) / 2), calc(100vw - 2rem)";
+  }
+  return "(min-width: 1160px) 347px, (min-width: 1024px) calc(33.333vw - 40px), (min-width: 640px) calc((100vw - 4rem) / 2), calc(100vw - 2rem)";
+}
+
 export default function CategoryGrid({ categories, heading = "WORK" }) {
   return (
     <section className="mx-auto max-w-[1080px] space-y-6 sm:space-y-8 lg:space-y-9">
@@ -73,8 +86,6 @@ export default function CategoryGrid({ categories, heading = "WORK" }) {
           {categories.map((category, index) => {
             const effect = effectClasses(category.hoverEffect);
             const coverImage = categoryCover(category);
-            const isWideDesktopCard = categories.length > 1 && categories.length % 3 === 2 && index >= categories.length - 2;
-            const desktopImageSize = categories.length === 1 ? "67vw" : isWideDesktopCard ? "50vw" : "33vw";
             return (
               <Link
                 key={category.id || category.slug || index}
@@ -87,12 +98,12 @@ export default function CategoryGrid({ categories, heading = "WORK" }) {
                   {coverImage ? (
                     <SafeImage
                       src={coverImage}
+                      variant="grid"
                       alt={category.coverAlt || `${category.name} photography`}
                       fill
-                      priority={index < 3}
-                      sizes={`(min-width: 1024px) ${desktopImageSize}, (min-width: 640px) 50vw, 100vw`}
-                      className={`object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100 ${effect.image}`}
-                      unoptimized
+                      priority={index === 0}
+                      sizes={categoryCoverSizes(index, categories.length)}
+                      className={`object-cover [transition-property:opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-focus-visible:scale-100 ${effect.image}`}
                     />
                   ) : null}
 

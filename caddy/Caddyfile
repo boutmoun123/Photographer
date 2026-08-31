@@ -21,7 +21,12 @@ www.yazanhamarneh.com {
 
   handle_path /media/* {
     root * /srv/uploads
-    header Cache-Control "public, max-age=31536000, immutable"
+    @immutable_media {
+      path_regexp versioned ^/[0-9]{13}-([0-9a-f]{8,16}|[0-9a-f-]{36})-[a-z0-9_-]+\.(jpe?g|png|webp|avif|gif)(--(thumbnail|grid|full)\.webp)?$
+    }
+    header @immutable_media Cache-Control "public, max-age=31536000, immutable" {
+      match status 2xx
+    }
     header Content-Security-Policy "default-src 'none'; sandbox"
     header Cross-Origin-Resource-Policy "same-origin"
     file_server

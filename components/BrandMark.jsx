@@ -1,9 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
+import SafeImage from "@/components/SafeImage";
 
-export default function BrandMark({ src, className = "", priority = false, alt = "Yazan Hamarneh mark" }) {
+export default function BrandMark({
+  src,
+  className = "",
+  priority = false,
+  sizes = "(min-width: 1280px) 208px, 128px",
+  alt = "Yazan Hamarneh mark"
+}) {
   const source = typeof src === "string" ? src.trim() : "";
   const [failedSource, setFailedSource] = useState("");
   const showImage = source && failedSource !== source;
@@ -17,15 +23,15 @@ export default function BrandMark({ src, className = "", priority = false, alt =
         </svg>
       ) : null}
       {showImage ? (
-        <Image
+        <SafeImage
           src={source}
+          variant="thumbnail"
           alt=""
           fill
           priority={priority}
-          sizes="(min-width: 1280px) 220px, 160px"
+          sizes={sizes}
           className="object-contain"
-          onError={() => setFailedSource(source)}
-          unoptimized
+          onLoadError={() => setFailedSource(source)}
         />
       ) : null}
     </span>

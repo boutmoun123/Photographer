@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint app components lib scripts tests --ignore-pattern \".next/**\" --ignore-pattern \"data/**\" --ignore-pattern \"public/**\" --no-error-on-unmatched-pattern",
+    "test": "node --test",
+    "migrate:media": "node scripts/optimize-media.mjs",
+    "media:optimize": "npm run migrate:media"
   },
   "dependencies": {
     "framer-motion": "^11.18.2",
